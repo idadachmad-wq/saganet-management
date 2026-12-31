@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { formatThousands } from "@/lib/number-format";
 
 type Props = {
@@ -11,6 +11,10 @@ type Props = {
   className?: string;
 };
 
+function toDisplay(value: number | string | undefined) {
+  return value === "" || value == null ? "" : formatThousands(value);
+}
+
 /** Input angka dengan titik pemisah ribuan (format ID): 1.000.000 */
 export function NumberInput({
   name,
@@ -19,19 +23,14 @@ export function NumberInput({
   placeholder = "0",
   className = "input",
 }: Props) {
-  const initial =
-    defaultValue === "" || defaultValue == null
-      ? ""
-      : formatThousands(defaultValue);
-  const [display, setDisplay] = useState(initial);
+  const incoming = toDisplay(defaultValue);
+  const [display, setDisplay] = useState(incoming);
+  const [lastIncoming, setLastIncoming] = useState(incoming);
 
-  useEffect(() => {
-    setDisplay(
-      defaultValue === "" || defaultValue == null
-        ? ""
-        : formatThousands(defaultValue),
-    );
-  }, [defaultValue]);
+  if (incoming !== lastIncoming) {
+    setLastIncoming(incoming);
+    setDisplay(incoming);
+  }
 
   return (
     <div>

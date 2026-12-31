@@ -78,6 +78,15 @@ function NavIcon({ name }: { name: string }) {
           <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
         </svg>
       );
+    case "kas":
+      return (
+        <svg {...common}>
+          <path d="M3 8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <path d="M20 11h-2.5a1.5 1.5 0 0 0 0 3H20" />
+          <path d="M11 9v6" />
+          <path d="M8.5 12.5 11 15l2.5-2.5" />
+        </svg>
+      );
     default:
       return (
         <svg {...common}>
@@ -137,17 +146,19 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [navigating, setNavigating] = useState(false);
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const navItems = NAV_ITEMS.filter(
     (item) =>
       (!item.finance || canViewFinance) && (!item.users || canManageUsers),
   );
 
-  useEffect(() => {
-    setMenuOpen(false);
-    setNavigating(false);
-  }, [pathname]);
+  // Menu & indikator navigasi otomatis nonaktif begitu rute berubah.
+  const menuOpen = menuOpenAt === pathname;
+  const navigating =
+    pendingHref !== null &&
+    pathname !== pendingHref &&
+    !pathname.startsWith(`${pendingHref}/`);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -163,9 +174,9 @@ export function AppShell({
   }, [menuOpen, router]);
 
   function onNavClick(href: string) {
-    setMenuOpen(false);
+    setMenuOpenAt(null);
     if (pathname !== href && !pathname.startsWith(`${href}/`)) {
-      setNavigating(true);
+      setPendingHref(href);
     }
   }
 
@@ -258,7 +269,7 @@ export function AppShell({
                   className="btn btn-ghost shrink-0 px-2.5"
                   aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
                   aria-expanded={menuOpen}
-                  onClick={() => setMenuOpen((v) => !v)}
+                  onClick={() => setMenuOpenAt(menuOpen ? null : pathname)}
                 >
                   <MenuIcon open={menuOpen} />
                 </button>
@@ -290,7 +301,7 @@ export function AppShell({
                 type="button"
                 className="absolute inset-0 bg-black/45"
                 aria-label="Tutup menu"
-                onClick={() => setMenuOpen(false)}
+                onClick={() => setMenuOpenAt(null)}
               />
               <div
                 className="absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r border-[var(--border)] shadow-xl"
@@ -319,7 +330,7 @@ export function AppShell({
                     type="button"
                     className="btn btn-ghost shrink-0 px-2.5"
                     aria-label="Tutup menu"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={() => setMenuOpenAt(null)}
                   >
                     <MenuIcon open />
                   </button>

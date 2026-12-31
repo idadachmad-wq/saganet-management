@@ -43,7 +43,9 @@ export const proxy = auth((req) => {
   if (isLoggedIn && user) {
     const perms = permissionsFor(parseRole(user.role));
     const isFinanceRoute =
-      pathname.startsWith("/keuangan") || pathname.startsWith("/bagi-hasil");
+      pathname.startsWith("/keuangan") ||
+      pathname.startsWith("/kas-keluar") ||
+      pathname.startsWith("/bagi-hasil");
     if (isFinanceRoute && !perms.canViewFinance) {
       const url = req.nextUrl.clone();
       url.pathname = "/dashboard";

@@ -77,6 +77,7 @@ export const NAV_ITEMS = [
   { href: "/odc", label: "ODC", icon: "odc", finance: false, users: false },
   { href: "/odp", label: "ODP", icon: "odp", finance: false, users: false },
   { href: "/keuangan", label: "Keuangan", icon: "keuangan", finance: true, users: false },
+  { href: "/kas-keluar", label: "Buku Kas Keluar", icon: "kas", finance: true, users: false },
   { href: "/bagi-hasil", label: "Bagi Hasil ISP", icon: "bagihasil", finance: true, users: false },
   { href: "/pengguna", label: "Pengguna", icon: "pengguna", finance: false, users: true },
 ] as const;

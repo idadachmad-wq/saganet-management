@@ -4,9 +4,8 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from "react";
 
 export type ThemeMode = "light" | "dark";
@@ -26,30 +25,33 @@ function applyTheme(theme: ThemeMode) {
   document.documentElement.style.colorScheme = theme;
 }
 
-function readInitialTheme(): ThemeMode {
-  if (typeof document === "undefined") return "light";
-  const current = document.documentElement.dataset.theme;
-  if (current === "light" || current === "dark") return current;
-  return "light";
+/** Tema saat ini dibaca dari DOM; script init di <head> sudah menuliskannya. */
+function readTheme(): ThemeMode {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function subscribe(onChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  window.addEventListener("storage", onChange);
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("storage", onChange);
+  };
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>(readInitialTheme);
-
-  useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-    const preferred =
-      stored === "light" || stored === "dark"
-        ? stored
-        : window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light";
-    setThemeState(preferred);
-    applyTheme(preferred);
-  }, []);
+  const theme = useSyncExternalStore<ThemeMode>(
+    subscribe,
+    readTheme,
+    () => "light",
+  );
 
   const setTheme = useCallback((next: ThemeMode) => {
-    setThemeState(next);
     applyTheme(next);
     window.localStorage.setItem(STORAGE_KEY, next);
   }, []);

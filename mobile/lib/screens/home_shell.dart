@@ -12,12 +12,13 @@ import 'package:saganet_mobile/rbac.dart';
 import 'package:saganet_mobile/screens/bagi_hasil_screen.dart';
 import 'package:saganet_mobile/screens/customers_screen.dart';
 import 'package:saganet_mobile/screens/keuangan_screen.dart';
+import 'package:saganet_mobile/screens/kas_keluar_screen.dart';
 import 'package:saganet_mobile/screens/pengguna_screen.dart';
 import 'package:saganet_mobile/screens/psb_screen.dart';
 import 'package:saganet_mobile/theme.dart';
 import 'package:saganet_mobile/widgets/status_badge.dart';
 
-enum AppPage { home, psb, pelanggan, keuangan, bagiHasil, pengguna }
+enum AppPage { home, psb, pelanggan, keuangan, kasKeluar, bagiHasil, pengguna }
 
 class HomeShell extends StatefulWidget {
   const HomeShell({
@@ -207,6 +208,10 @@ class _HomeShellState extends State<HomeShell> {
           canMutate: perms.canMutateFinance,
           onChanged: _refresh,
         ),
+      AppPage.kasKeluar => KasKeluarScreen(
+          db: widget.db,
+          onChanged: _refresh,
+        ),
       AppPage.bagiHasil => BagiHasilScreen(db: widget.db),
       AppPage.pengguna => PenggunaScreen(
           currentUserId: Supabase.instance.client.auth.currentUser?.id ?? '',
@@ -308,6 +313,7 @@ class _HomeShellState extends State<HomeShell> {
                 _drawerItem(Icons.groups_rounded, 'Pelanggan', AppPage.pelanggan),
                 if (perms.canViewFinance) ...[
                   _drawerItem(Icons.account_balance_wallet_rounded, 'Keuangan', AppPage.keuangan),
+                  _drawerItem(Icons.receipt_long_rounded, 'Buku Kas Keluar', AppPage.kasKeluar),
                   _drawerItem(Icons.pie_chart_rounded, 'Bagi Hasil ISP', AppPage.bagiHasil),
                 ],
                 if (perms.canManageUsers)
@@ -374,6 +380,7 @@ class _HomeShellState extends State<HomeShell> {
         AppPage.psb => 'PSB',
         AppPage.pelanggan => 'Pelanggan',
         AppPage.keuangan => 'Keuangan',
+        AppPage.kasKeluar => 'Buku Kas Keluar',
         AppPage.bagiHasil => 'Bagi Hasil ISP',
         AppPage.pengguna => 'Pengguna',
       };
