@@ -210,6 +210,7 @@ class _HomeShellState extends State<HomeShell> {
         ),
       AppPage.kasKeluar => KasKeluarScreen(
           db: widget.db,
+          canMutate: perms.canMutateFinance,
           onChanged: _refresh,
         ),
       AppPage.bagiHasil => BagiHasilScreen(db: widget.db),

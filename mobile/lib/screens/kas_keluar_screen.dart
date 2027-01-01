@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 import 'package:saganet_mobile/csv_share.dart';
 import 'package:saganet_mobile/data/local_db.dart';
 import 'package:saganet_mobile/data/models.dart';
@@ -26,10 +27,12 @@ class KasKeluarScreen extends StatefulWidget {
   const KasKeluarScreen({
     super.key,
     required this.db,
+    required this.canMutate,
     required this.onChanged,
   });
 
   final LocalDb db;
+  final bool canMutate;
   final VoidCallback onChanged;
 
   @override
@@ -146,6 +149,247 @@ class _KasKeluarScreenState extends State<KasKeluarScreen> {
     );
   }
 
+  Future<void> _openForm({FinanceRow? existing}) async {
+    if (!widget.canMutate) return;
+    final desc = TextEditingController(text: existing?.description ?? '');
+    final reference = TextEditingController(text: existing?.reference ?? '');
+    final amount = TextEditingController(
+      text: existing != null ? '${existing.amount}' : '',
+    );
+    final tunaiCtrl = TextEditingController(
+      text: existing != null && existing.paymentMethod == 'gabungan'
+          ? '${existing.amountTunai}'
+          : '',
+    );
+    final transferCtrl = TextEditingController(
+      text: existing != null && existing.paymentMethod == 'gabungan'
+          ? '${existing.amountTransfer}'
+          : '',
+    );
+    var category = existing?.category ?? 'belanja';
+    var method = existing?.paymentMethod ?? 'tunai';
+    var occurredDate = existing != null && existing.occurredAt.length >= 10
+        ? existing.occurredAt.substring(0, 10)
+        : DateTime.now().toIso8601String().substring(0, 10);
+
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: SagaColors.mintCanvas,
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+          ),
+          child: StatefulBuilder(
+            builder: (context, setModal) {
+              return SizedBox(
+                height: MediaQuery.of(ctx).size.height * 0.75,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      existing == null ? 'Tambah Pengeluaran' : 'Edit Pengeluaran',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: SagaColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          DropdownButtonFormField<String>(
+                            // ignore: deprecated_member_use
+                            value: category,
+                            items: financeTabs
+                                .map(
+                                  (t) => DropdownMenuItem(
+                                    value: t['key'],
+                                    child: Text(t['label'] ?? t['key']!),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) =>
+                                setModal(() => category = v ?? category),
+                            decoration: const InputDecoration(
+                              labelText: 'Jenis pengeluaran',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: desc,
+                            decoration:
+                                const InputDecoration(labelText: 'Deskripsi *'),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: reference,
+                            decoration:
+                                const InputDecoration(labelText: 'Referensi'),
+                          ),
+                          const SizedBox(height: 8),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Tanggal pengeluaran'),
+                            subtitle: Text(occurredDate),
+                            trailing: const Icon(Icons.calendar_month),
+                            onTap: () async {
+                              final initial =
+                                  DateTime.tryParse(occurredDate) ?? DateTime.now();
+                              final picked = await showDatePicker(
+                                context: ctx,
+                                initialDate: initial,
+                                firstDate: DateTime(2020),
+                                lastDate:
+                                    DateTime.now().add(const Duration(days: 365)),
+                              );
+                              if (picked == null) return;
+                              setModal(() {
+                                occurredDate =
+                                    '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                              });
+                            },
+                          ),
+                          DropdownButtonFormField<String>(
+                            // ignore: deprecated_member_use
+                            value: method,
+                            items: const [
+                              DropdownMenuItem(value: 'tunai', child: Text('Tunai')),
+                              DropdownMenuItem(
+                                value: 'transfer',
+                                child: Text('Transfer'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'gabungan',
+                                child: Text('Gabungan'),
+                              ),
+                            ],
+                            onChanged: (v) => setModal(() => method = v ?? method),
+                            decoration: const InputDecoration(labelText: 'Metode'),
+                          ),
+                          const SizedBox(height: 8),
+                          if (method != 'gabungan')
+                            TextField(
+                              controller: amount,
+                              keyboardType: TextInputType.number,
+                              decoration:
+                                  const InputDecoration(labelText: 'Nominal'),
+                            )
+                          else ...[
+                            TextField(
+                              controller: tunaiCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Nominal tunai',
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: transferCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Nominal transfer',
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () {
+                        if (desc.text.trim().isEmpty) return;
+                        Navigator.pop(ctx, true);
+                      },
+                      child: const Text('Simpan'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+
+    final controllers = [desc, reference, amount, tunaiCtrl, transferCtrl];
+    if (ok != true) {
+      for (final c in controllers) {
+        c.dispose();
+      }
+      return;
+    }
+
+    final now = DateTime.now().toUtc().toIso8601String();
+    final split = splitPaymentAmounts(
+      method: method,
+      nominal: parseRpInput(amount.text),
+      tunai: parseRpInput(tunaiCtrl.text),
+      transfer: parseRpInput(transferCtrl.text),
+    );
+    final occurredAt = DateTime.parse('${occurredDate}T12:00:00.000Z')
+        .toUtc()
+        .toIso8601String();
+
+    final row = FinanceRow(
+      id: existing?.id ?? const Uuid().v4(),
+      category: category,
+      type: 'keluar',
+      amount: split.amount,
+      amountTunai: split.tunai,
+      amountTransfer: split.transfer,
+      paymentMethod: method,
+      description: desc.text.trim(),
+      reference: nullIfEmpty(reference.text),
+      occurredAt: occurredAt,
+      inputAt: existing?.inputAt ?? now,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      dirty: 1,
+    );
+    for (final c in controllers) {
+      c.dispose();
+    }
+
+    await widget.db.upsertFinance(row);
+    widget.onChanged();
+    await _load();
+  }
+
+  Future<void> _delete(FinanceRow row) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus pengeluaran?'),
+        content: Text('"${row.description}" akan dihapus (sync saat online).'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style:
+                FilledButton.styleFrom(backgroundColor: const Color(0xFFB91C1C)),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    final now = DateTime.now().toUtc().toIso8601String();
+    await widget.db.upsertFinance(
+      row.copyWith(deletedLocally: 1, dirty: 1, updatedAt: now),
+    );
+    widget.onChanged();
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final monthText = _month == null ? 'Semua bulan' : _formatMonth(_month!);
@@ -172,6 +416,12 @@ class _KasKeluarScreenState extends State<KasKeluarScreen> {
                   icon: const Icon(Icons.ios_share),
                   tooltip: 'Export CSV',
                 ),
+                if (widget.canMutate)
+                  IconButton.filled(
+                    onPressed: () => _openForm(),
+                    icon: const Icon(Icons.add),
+                    tooltip: 'Tambah pengeluaran',
+                  ),
               ],
             ),
           ),
@@ -293,6 +543,11 @@ class _KasKeluarScreenState extends State<KasKeluarScreen> {
                                   ),
                                 ),
                               ),
+                              onTap: widget.canMutate
+                                  ? () => _openForm(existing: e)
+                                  : null,
+                              onLongPress:
+                                  widget.canMutate ? () => _delete(e) : null,
                             ),
                           );
                         },

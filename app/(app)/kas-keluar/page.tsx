@@ -16,9 +16,12 @@ export default async function KasKeluarPage() {
     <div>
       <PageHeader
         title="Buku Kas Keluar"
-        description="Catatan pengeluaran uang per bulan, diambil otomatis dari entri Keuangan bertipe keluar (belanja, tanggungan, dan lainnya)."
+        description="Catatan pengeluaran uang per bulan. Entri di sini otomatis tersinkron dengan modul Keuangan (bertipe keluar)."
       />
-      <KasKeluarClient entries={entries} />
+      <KasKeluarClient
+        entries={entries}
+        canMutate={permissions.canMutateFinance}
+      />
     </div>
   );
 }
